@@ -16,11 +16,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test_file:
-          - tests/test_embeddings.py
-          - tests/test_index.py
-          - tests/test_cleanup.py
-          - tests/test_mcp_autostart.py
+        test_id: [embeddings, index, cleanup, mcp-autostart]
+        include:
+          - test_id: embeddings
+            test_file: tests/test_embeddings.py
+          - test_id: index
+            test_file: tests/test_index.py
+          - test_id: cleanup
+            test_file: tests/test_cleanup.py
+          - test_id: mcp-autostart
+            test_file: tests/test_mcp_autostart.py
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -32,8 +37,15 @@ jobs:
           cache-dependency-path: requirements-dev.txt
       - name: Install development dependencies
         run: python -m pip install -r requirements-dev.txt
-      - name: Run ${{ matrix.test_file }}
-        run: python -m pytest -q "${{ matrix.test_file }}"
+      - name: Run tests
+        run: python -m pytest -q "${{ matrix.test_file }}" --junitxml=test-results.xml
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: second-brain-test-results-${{ matrix.test_id }}
+          path: test-results.xml
+          if-no-files-found: ignore
 
   lint:
     runs-on: ubuntu-latest
